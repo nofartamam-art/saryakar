@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>שר היער — תרגול תפקיד</title>
+<style>
+  :root {
+    --green-dark: #1a3a2a;
+    --green-mid: #2d5a3d;
+    --green-light: #4a8c5c;
+    --green-pale: #a8d5b5;
+    --gold: #c9a84c;
+    --cream: #f5f0e8;
+    --text-dark: #1a2a1e;
+    --shadow: rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Segoe UI', 'Arial Hebrew', Arial, sans-serif;
+    background: var(--green-dark);
+    color: var(--cream);
+    min-height: 100vh;
+    direction: rtl;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, var(--green-dark), #0f2a1a);
+    padding: 16px 20px 12px;
+    border-bottom: 2px solid var(--green-light);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header h1 {
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 0.03em;
+  }
+  header p {
+    font-size: 0.75rem;
+    color: var(--green-pale);
+    margin-top: 2px;
+  }
+
+  /* ── SCENE NAV ── */
+  .scene-nav {
+    display: flex;
+    gap: 6px;
+    padding: 12px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--green-dark);
+    border-bottom: 1px solid #2a4a35;
+  }
+  .scene-nav::-webkit-scrollbar { display: none; }
+  .scene-btn {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--green-light);
+    background: transparent;
+    color: var(--green-pale);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .scene-btn.active {
+    background: var(--green-light);
+    color: white;
+    border-color: var(--green-light);
+  }
+  .scene-btn.done {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #1e3a28;
+    font-size: 0.78rem;
+    color: var(--green-pale);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .stat { display: flex; align-items: center; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-known { background: #5cb85c; }
+  .dot-hard  { background: #e8a030; }
+  .dot-unseen{ background: #5a7a65; }
+
+  .filter-toggle {
+    margin-right: auto;
+    padding: 4px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .filter-toggle.on { background: var(--gold); color: var(--green-dark); }
+
+  /* ── CARDS ── */
+  .cards {
+    padding: 12px 14px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--green-mid);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1.5px solid #3a6a4a;
+    transition: opacity 0.3s;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+  }
+  .card.hidden { display: none; }
+  .card.known  { border-color: #4a9a5a; opacity: 0.75; }
+  .card.hard   { border-color: #e8a030; }
+
+  /* cue block */
+  .cue {
+    padding: 14px 16px 10px;
+    border-bottom: 1px dashed #3a6a4a;
+  }
+  .cue-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--green-pale);
+    margin-bottom: 6px;
+  }
+  .cue-text {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: #d0e8d8;
+  }
+  .cue-text em {
+    font-style: normal;
+    color: #8abfa0;
+    font-size: 0.82rem;
+  }
+
+  /* speak button */
+  .cue-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .speak-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1.5px solid #4a7a5a;
+    border-radius: 18px;
+    padding: 3px 11px;
+    color: var(--green-pale);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .speak-btn:active { background: rgba(168,213,181,0.15); }
+  .speak-btn.speaking {
+    border-color: #5cb85c;
+    color: #7de89d;
+    animation: speakPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes speakPulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.45; }
+  }
+
+  /* response block */
+  .response {
+    padding: 14px 16px 12px;
+  }
+  .response-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .response-label::before {
+    content: '🌿';
+    font-size: 0.75rem;
+  }
+
+  .reveal-btn {
+    width: 100%;
+    padding: 12px;
+    background: rgba(201,168,76,0.12);
+    border: 1.5px dashed var(--gold);
+    border-radius: 10px;
+    color: var(--gold);
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .reveal-btn:active { background: rgba(201,168,76,0.25); }
+
+  .response-text {
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: var(--cream);
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .response-text em {
+    font-style: normal;
+    color: #8abfa0;
+    font-size: 0.82rem;
+  }
+  .response-text.shown { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* action buttons */
+  .actions {
+    display: flex;
+    gap: 8px;
+    padding: 8px 16px 14px;
+    display: none;
+  }
+  .actions.shown { display: flex; }
+  .action-btn {
+    flex: 1;
+    padding: 9px 8px;
+    border-radius: 10px;
+    border: none;
+    font-size: 0.82rem;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .btn-known {
+    background: #2d6e3d;
+    color: #a0e0b0;
+  }
+  .btn-known:active { background: #3a8a4d; }
+  .btn-hard {
+    background: #5a3a10;
+    color: #f0c070;
+  }
+  .btn-hard:active { background: #7a5020; }
+  .btn-reset {
+    flex: 0.5;
+    background: #2a3a2e;
+    color: var(--green-pale);
+  }
+
+  /* scene header */
+  .scene-header {
+    padding: 16px 16px 4px;
+    font-size: 0.85rem;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scene-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to left, transparent, var(--gold) 40%, transparent);
+    opacity: 0.4;
+  }
+
+  /* empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--green-pale);
+    display: none;
+  }
+  .empty-state.shown { display: block; }
+  .empty-state p { font-size: 1.1rem; margin-bottom: 8px; }
+  .empty-state small { font-size: 0.8rem; opacity: 0.7; }
+
+  /* scroll to top btn */
+  .scroll-top {
+    position: fixed;
+    bottom: 20px;
+    left: 16px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--green-light);
+    border: none;
+    color: white;
+    font-size: 1.1rem;
+    cursor: pointer;
+    box-shadow: 0 3px 12px var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 50;
+  }
+  .scroll-top.visible { opacity: 1; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 שר היער — תרגול תפקיד</h1>
+  <p>האגדה על השיח הקטן</p>
+</header>
+
+<nav class="scene-nav" id="sceneNav"></nav>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat"><div class="dot dot-known"></div><span id="countKnown">0</span> ידעתי</div>
+  <div class="stat"><div class="dot dot-hard"></div><span id="countHard">0</span> לתרגל</div>
+  <div class="stat"><div class="dot dot-unseen"></div><span id="countUnseen">0</span> נשאר</div>
+  <button class="filter-toggle" id="filterBtn" onclick="toggleFilter()">רק קשים</button>
+</div>
+
+<main class="cards" id="cardsContainer"></main>
+
+<div class="empty-state" id="emptyState">
+  <p>🎉 כל השורות הקשות תורגלו!</p>
+  <small>כבה את הסינון כדי לראות את כל השורות</small>
+</div>
+
+<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+const SCENES = [
+  {
+    id: 1, name: "תמונה א׳",
+    lines: [
+      {
+        cue: "השיח בוכה. שר היער שומע ומגיע.",
+        line: "מה קרה שיח קטן? למה אתה בוכה?"
+      },
+      {
+        cue: "שיח: \"שר היער, נמאס לי מהקוצים האלה. אני פשוט לא מצליח להיות אני מבלי להידקר מעצמי! הקוצים האלה, הם גם דוקרים, וגם מכוערים, ואין להם ריח טוב. אף אחד לא מתקרב אליהם!\"",
+        line: "שיח קטן, הקוצים שלך כל כך יפים, יש בהם יופי מיוחד. אין אף שיח כמוך בכל היער כולו! הקוצים שלך מגנים עליך, והם אפילו יכולים לשנות את הצבע שלהם, בכל פעם שאתה שמח הם מסמיקים בצבע ורוד!!"
+      },
+      {
+        cue: "שיח: \"...אני לא רוצה אותם יותר. שר היער בבקשה. בבקשה!!\"",
+        line: "אז מה אתה מבקש ממני שיח קטן?"
+      },
+      {
+        cue: "שיח: \"...אתה יכול לתת לי עלי זהב??\"",
+        line: "עלי זהב? למה עלי זהב?"
+      },
+      {
+        cue: "שיח: \"...אם יהיו לי עלי זהב אני אהיה הכי יפה ויוקרתי ביער. כולם ירצו להתקרב אלי ולהיות חברים שלי.\"",
+        line: "שיח קטן, זהב מושך הרבה מבטים…לא כולם טובים. אתה בטוח שאתה רוצה לוותר על הקוצים המיוחדים שלך?"
+      },
+      {
+        cue: "שיח: \"כן. אני בטוח!\"",
+        line: "<em>(מסתובב וחושב עם עצמו)</em> אם כך אתה בוחר, לך לישון שיח קטן. מחר בבוקר תהיה מכוסה כולך עלי זהב."
+      },
+    ]
+  },
+  {
+    id: 2, name: "תמונה ב׳",
+    lines: [
+      {
+        cue: "השודד לקח את כל הזהב. השיח בוכה. שר היער מגיע.",
+        line: "מה קרה שיח קטן? למה אתה בוכה?"
+      },
+      {
+        cue: "שיח: \"הייתי כל כך יפה, והשודד גנב לי את כל הזהב. הייתי נוצץ ועכשיו אני סתם עלוב.\"",
+        line: "אתה כלל לא עלוב. הקוצים שלך מופלאים בעיני, שיח קטן."
+      },
+      {
+        cue: "שיח: \"הם לא מתאימים לי!\"",
+        line: "הם הכי מתאימים לך בעולם!"
+      },
+      {
+        cue: "שיח: \"<em>(מוחה דמעה)</em> זאת היתה טעות לבקש עלי זהב.\"",
+        line: "זו טעות לוותר על הקוצים שלך."
+      },
+      {
+        cue: "שיח מתלבט ומתחבט — מה לבקש הפעם?",
+        line: "כדאי שתחליט בזריזות שיח קטן, תכף יורד החושך ואני צריך לטפל בעוד עצים ושיחים ביער."
+      },
+      {
+        cue: "שיח: \"אני רוצה עלי בדולח! עלי זכוכית! אף שודד לא ירצה לגנוב עלי זכוכית...\"",
+        line: "בדולח הוא יפהפה ומלכותי, אך הוא גם עדין מאוד. אם זה רצונך, כך יהיה. נוח עכשיו, שיח יקר, ומחר תתהדר בעלי בדולח."
+      },
+    ]
+  },
+  {
+    id: 3, name: "תמונה ג׳",
+    lines: [
+      {
+        cue: "הסערה שברה את הבדולח. השיח בוכה. שר היער מופיע ומביט ברסיסים.",
+        line: "הבדולח לא עמד ברוח, אבל אתה כן, שיח קטן. הלב שלי כואב איתך. אתה בטח חלש מאוד!"
+      },
+      {
+        cue: "שיח: \"<em>(בקול חנוק)</em> כן. זה היה רעיון ממש לא טוב עלים מבדולח.\"",
+        line: "אני מצטער שככה זה נגמר שיח קטן. מה אתה אומר, אולי תחזור לקוצים המיוחדים שלך עכשיו?"
+      },
+      {
+        cue: "שיח: \"פרחים! פרחים, פרחים, פרחים. אני רוצה להיות שיח מלא פרחים!\"",
+        line: "פרחים??!!"
+      },
+      {
+        cue: "שיח: \"...אני רוצה ורדים אדומים. אפשר?\"",
+        line: "אהה…. שיח קטן… ורדים הם פרחים ריחניים ויפהפיים…. אבל… אתה יודע…. יש להם קוצים..."
+      },
+      {
+        cue: "שיח: \"אז בוגונוויליה עם פרחים אדומים, ורודים, סגולים, לבנים?\"",
+        line: "יש לה… קוצים…"
+      },
+      {
+        cue: "שיח: \"אז חלבלוב? בכתום, צהוב ואדום?\"",
+        line: "אהה…. קוצים…"
+      },
+      {
+        cue: "שיח: \"אז כלניות אדומות?\"",
+        line: "אהה…."
+      },
+      {
+        cue: "שיח: \"אל תגיד לי…. קוצים?\"",
+        line: "לא! אבל כלניות לא גדלות על שיח."
+      },
+      {
+        cue: "שיח: \"אופס! נרקיס צהוב?\"",
+        line: "נרקיס גדל בביצה. לא ביער."
+      },
+      {
+        cue: "שיח: \"רקפת סגולה?\"",
+        line: "מתחת לסלע…"
+      },
+      {
+        cue: "עץ 2 מציע היביסקוס. שיח: \"כן! שר היער, אפשר? אפשר? בבקשה?\"",
+        line: "כן שיח קטן <em>(מניח יד על ענפיו)</em>, לך לישון, ובבוקר תפרח."
+      },
+    ]
+  },
+  {
+    id: 4, name: "תמונה ד׳",
+    lines: [
+      {
+        cue: "הילדות קטפו את כל הפרחים. השיח בוכה בשקט.",
+        line: "מה קרה הפעם שיח קטן?"
+      },
+      {
+        cue: "שיח: \"...אני לא רוצה לבלוט! אני לא רוצה להיפגע! רק להיות חלק. אני רוצה רק עלים ירוקים. פשוטים, רגילים, כמו של כל החברים שלי.\"",
+        line: "אני לא מבין, אתה רוצה להיות כמו כולם? חשבתי שאתה רוצה להיות מיוחד…"
+      },
+      {
+        cue: "שיח: \"<em>(מסביר)</em> אף אחד לא יגנוב את עלי הירוקים, ואף אחד לא יקטוף אותם, והרוח לא תשבור אותם.\"",
+        line: "טוב ויפה. זו פעם אחרונה שאני נותן לך כלים אחרים. נוח בשלווה, שיח יקר. מחר בבוקר תלבלב בדיוק כמו חבריך ליער."
+      },
+    ]
+  },
+  {
+    id: 5, name: "תמונה ה׳",
+    lines: [
+      {
+        cue: "העז אכלה את כל העלים. השיח רועד ובוכה. שר היער מגיע ומחבק אותו.",
+        line: "זה היה קשה, אני יודע, שיח קטן מסכן שלי."
+      },
+      {
+        cue: "שיח: \"...שר היער, אתה צדקת כל הזמן הזה. אני רוצה את הקוצים שלי בחזרה. הם אולי דוקרים, אבל הם שלי והם שומרים עלי... אני רוצה להיות השיח הקטן והדוקרני שאני באמת!\"",
+        line: "זו לא בקשה קטנה. זו הבנה גדולה! לך לישון שיח אמיץ, הקוצים שלך ישמרו עליך."
+      },
+    ]
+  },
+];
+
+// ── STATE ──
+let state = {};      // key: "s{scene}l{line}" → 'known'|'hard'|null
+let filterHard = false;
+let currentScene = 'all';
+
+function key(si, li) { return `s${si}l${li}`; }
+
+function save() { localStorage.setItem('saryakar', JSON.stringify(state)); }
+function load() {
+  try { state = JSON.parse(localStorage.getItem('saryakar') || '{}'); } catch { state = {}; }
+}
+
+// ── BUILD UI ──
+function buildSceneNav() {
+  const nav = document.getElementById('sceneNav');
+  const allBtn = document.createElement('button');
+  allBtn.className = 'scene-btn active';
+  allBtn.textContent = 'הכל';
+  allBtn.dataset.scene = 'all';
+  allBtn.onclick = () => switchScene('all');
+  nav.appendChild(allBtn);
+
+  SCENES.forEach(scene => {
+    const btn = document.createElement('button');
+    btn.className = 'scene-btn';
+    btn.textContent = scene.name;
+    btn.dataset.scene = scene.id;
+    btn.onclick = () => switchScene(scene.id);
+    nav.appendChild(btn);
+  });
+}
+
+function switchScene(id) {
+  currentScene = id;
+  document.querySelectorAll('.scene-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.scene == id);
+  });
+  renderCards();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderCards() {
+  const container = document.getElementById('cardsContainer');
+  container.innerHTML = '';
+  let anyVisible = false;
+
+  SCENES.forEach(scene => {
+    if (currentScene !== 'all' && currentScene != scene.id) return;
+
+    const header = document.createElement('div');
+    header.className = 'scene-header';
+    header.textContent = scene.name;
+    container.appendChild(header);
+
+    scene.lines.forEach((line, li) => {
+      const k = key(scene.id, li);
+      const status = state[k] || null;
+      if (filterHard && status !== 'hard') return;
+
+      anyVisible = true;
+      const card = document.createElement('div');
+      card.className = 'card' + (status ? ' ' + status : '');
+      card.id = `card-${k}`;
+
+      card.innerHTML = `
+        <div class="cue">
+          <div class="cue-top">
+            <div class="cue-label">רמז / הגינוי</div>
+            <button class="speak-btn" onclick="speakCue(this,${scene.id},${li})">🔊 שמע</button>
+          </div>
+          <div class="cue-text">${line.cue}</div>
+        </div>
+        <div class="response">
+          <div class="response-label">שר היער</div>
+          <button class="reveal-btn" id="rbtn-${k}" onclick="reveal('${k}')">הקש לחשוף את השורה שלך</button>
+          <div class="response-text" id="rtxt-${k}">${line.line}</div>
+        </div>
+        <div class="actions" id="act-${k}">
+          <button class="action-btn btn-known" onclick="markStatus('${k}','known')">✓ ידעתי</button>
+          <button class="action-btn btn-hard"  onclick="markStatus('${k}','hard')">↩ עוד פעם</button>
+          <button class="action-btn btn-reset" onclick="markStatus('${k}',null)">—</button>
+        </div>
+      `;
+
+      // if already revealed in this session keep shown
+      if (card.querySelector) {
+        if (status) {
+          // show text for already-marked cards
+          setTimeout(() => {
+            const rtxt = document.getElementById(`rtxt-${k}`);
+            const rbtn = document.getElementById(`rbtn-${k}`);
+            const act = document.getElementById(`act-${k}`);
+            if(rtxt) rtxt.classList.add('shown');
+            if(rbtn) rbtn.style.display='none';
+            if(act) act.classList.add('shown');
+          }, 0);
+        }
+      }
+
+      container.appendChild(card);
+    });
+  });
+
+  const emptyState = document.getElementById('emptyState');
+  emptyState.classList.toggle('shown', !anyVisible);
+  updateStats();
+}
+
+function reveal(k) {
+  const rtxt = document.getElementById(`rtxt-${k}`);
+  const rbtn = document.getElementById(`rbtn-${k}`);
+  const act  = document.getElementById(`act-${k}`);
+  rtxt.classList.add('shown');
+  rbtn.style.display = 'none';
+  act.classList.add('shown');
+}
+
+function markStatus(k, status) {
+  if (status === null) delete state[k];
+  else state[k] = status;
+  save();
+
+  const card = document.getElementById(`card-${k}`);
+  if (card) {
+    card.classList.remove('known','hard');
+    if (status) card.classList.add(status);
+  }
+  updateStats();
+  updateSceneNavDots();
+}
+
+function toggleFilter() {
+  filterHard = !filterHard;
+  const btn = document.getElementById('filterBtn');
+  btn.classList.toggle('on', filterHard);
+  btn.textContent = filterHard ? '← הכל' : 'רק קשים';
+  renderCards();
+}
+
+function updateStats() {
+  let known=0, hard=0, total=0;
+  SCENES.forEach(scene => scene.lines.forEach((_,li)=>{
+    total++;
+    const s = state[key(scene.id,li)];
+    if(s==='known') known++;
+    else if(s==='hard') hard++;
+  }));
+  document.getElementById('countKnown').textContent = known;
+  document.getElementById('countHard').textContent = hard;
+  document.getElementById('countUnseen').textContent = total - known - hard;
+}
+
+function updateSceneNavDots() {
+  SCENES.forEach(scene => {
+    const allKnown = scene.lines.every((_,li) => state[key(scene.id,li)] === 'known');
+    const btn = document.querySelector(`.scene-btn[data-scene="${scene.id}"]`);
+    if(btn) btn.classList.toggle('done', allKnown);
+  });
+}
+
+// ── TEXT-TO-SPEECH ──
+let activeSpeakBtn = null;
+
+// load voices (async on some browsers)
+window.speechSynthesis.onvoiceschanged = () => {};
+
+function getHebrewVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find(v => v.lang === 'he-IL') ||
+         voices.find(v => v.lang.startsWith('he')) ||
+         null;
+}
+
+function cleanForSpeech(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  tmp.querySelectorAll('em').forEach(el => el.remove()); // strip stage directions
+  return tmp.textContent.replace(/["""]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function speakCue(btnEl, sceneId, lineIdx) {
+  const scene = SCENES.find(s => s.id == sceneId);
+  const raw = scene.lines[lineIdx].cue;
+  // strip "שיח: " prefix for cleaner reading
+  const text = cleanForSpeech(raw).replace(/^שיח:\s*/, '');
+  speakText(btnEl, text);
+}
+
+function speakText(btnEl, text) {
+  window.speechSynthesis.cancel();
+
+  // toggle off if same button
+  if (activeSpeakBtn === btnEl) {
+    activeSpeakBtn.classList.remove('speaking');
+    activeSpeakBtn.innerHTML = '🔊 שמע';
+    activeSpeakBtn = null;
+    return;
+  }
+
+  if (activeSpeakBtn) {
+    activeSpeakBtn.classList.remove('speaking');
+    activeSpeakBtn.innerHTML = '🔊 שמע';
+  }
+
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = 'he-IL';
+  utt.rate = 0.88;
+  utt.pitch = 1;
+  const voice = getHebrewVoice();
+  if (voice) utt.voice = voice;
+
+  btnEl.classList.add('speaking');
+  btnEl.innerHTML = '⏹ עצור';
+  activeSpeakBtn = btnEl;
+
+  const done = () => {
+    btnEl.classList.remove('speaking');
+    btnEl.innerHTML = '🔊 שמע';
+    if (activeSpeakBtn === btnEl) activeSpeakBtn = null;
+  };
+  utt.onend = done;
+  utt.onerror = done;
+
+  window.speechSynthesis.speak(utt);
+}
+
+// scroll to top button
+window.addEventListener('scroll', () => {
+  document.getElementById('scrollTop').classList.toggle('visible', window.scrollY > 300);
+});
+
+// ── INIT ──
+load();
+buildSceneNav();
+renderCards();
+updateSceneNavDots();
+</script>
+</body>
+</html>
